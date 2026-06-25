@@ -88,6 +88,14 @@ _PADDLE_MODELS = {
     "TH__PP-OCRv5_mobile",
 }
 
+
+# TwelveLabs Marengo embedding models, served via the TwelveLabs API rather than downloaded.
+# Names are stored cleaned (see `clean_name`), e.g. "twelvelabs/marengo3.0" -> "marengo30".
+_TWELVELABS_MODELS = {
+    "marengo30",
+    "Marengo-retrieval-27",
+}
+
 SUPPORTED_PROVIDERS = [
     "CUDAExecutionProvider",
     "MIGraphXExecutionProvider",
@@ -174,5 +182,8 @@ def get_model_source(model_name: str) -> ModelSource | None:
 
     if cleaned_name in _PADDLE_MODELS:
         return ModelSource.PADDLE
+
+    if cleaned_name in _TWELVELABS_MODELS:
+        return ModelSource.TWELVELABS
 
     return None

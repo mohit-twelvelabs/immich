@@ -74,6 +74,8 @@ class Settings(BaseSettings):
     max_batch_size: MaxBatchSize | None = None
     openvino_precision: ModelPrecision = ModelPrecision.FP32
     rocm_precision: ModelPrecision = ModelPrecision.FP32
+    twelvelabs_api_key: str | None = None
+    twelvelabs_base_url: str = "https://api.twelvelabs.io/v1.3"
 
     @property
     def device_id(self) -> str:

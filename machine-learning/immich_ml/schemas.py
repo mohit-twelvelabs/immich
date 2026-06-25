@@ -51,6 +51,7 @@ class ModelSource(StrEnum):
     MCLIP = "mclip"
     OPENCLIP = "openclip"
     PADDLE = "paddle"
+    TWELVELABS = "twelvelabs"
 
 
 class ModelPrecision(StrEnum):

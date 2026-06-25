@@ -23,6 +23,7 @@ from immich_ml.main import load, preload_models
 from immich_ml.models.base import InferenceModel
 from immich_ml.models.cache import ModelCache
 from immich_ml.models.clip.textual import MClipTextualEncoder, OpenClipTextualEncoder
+from immich_ml.models.clip.twelvelabs import TwelveLabsTextualEncoder, TwelveLabsVisualEncoder
 from immich_ml.models.clip.visual import OpenClipVisualEncoder
 from immich_ml.models.facial_recognition.detection import FaceDetector
 from immich_ml.models.facial_recognition.recognition import FaceRecognizer
@@ -779,6 +780,62 @@ class TestCLIP:
         assert tokens["attention_mask"].shape == (1, 77)
         assert np.allclose(tokens["input_ids"], np.array([mock_ids], dtype=np.int32), atol=0)
         assert np.allclose(tokens["attention_mask"], np.array([mock_attention_mask], dtype=np.int32), atol=0)
+
+
+class TestTwelveLabs:
+    embedding = np.random.rand(512).astype(np.float32)
+
+    def _mock_session(self, mocker: MockerFixture) -> mock.Mock:
+        mocker.patch.object(settings, "twelvelabs_api_key", "test-key")
+        session = mocker.patch("immich_ml.models.clip.twelvelabs._MarengoSession", autospec=True).return_value
+        session.embed.return_value = self.embedding
+        return session
+
+    def test_get_model_class_resolves_marengo(self) -> None:
+        from immich_ml.models import get_model_class
+
+        assert get_model_class("twelvelabs/marengo3.0", ModelType.TEXTUAL, ModelTask.SEARCH) is TwelveLabsTextualEncoder
+        assert get_model_class("twelvelabs/marengo3.0", ModelType.VISUAL, ModelTask.SEARCH) is TwelveLabsVisualEncoder
+
+    def test_basic_text(self, mocker: MockerFixture) -> None:
+        session = self._mock_session(mocker)
+
+        encoder = TwelveLabsTextualEncoder("twelvelabs/marengo3.0")
+        embedding_str = encoder.predict("a dog on the beach")
+
+        assert isinstance(embedding_str, str)
+        embedding = orjson.loads(embedding_str)
+        assert len(embedding) == 512
+        session.embed.assert_called_once_with({"text": "a dog on the beach"})
+
+    def test_basic_image(self, pil_image: Image.Image, mocker: MockerFixture) -> None:
+        session = self._mock_session(mocker)
+
+        encoder = TwelveLabsVisualEncoder("twelvelabs/marengo3.0")
+        embedding_str = encoder.predict(pil_image)
+
+        assert isinstance(embedding_str, str)
+        embedding = orjson.loads(embedding_str)
+        assert len(embedding) == 512
+        session.embed.assert_called_once()
+        _, kwargs = session.embed.call_args
+        assert "image_file" in kwargs["files"]
+
+    def test_requires_api_key(self, mocker: MockerFixture) -> None:
+        mocker.patch.object(settings, "twelvelabs_api_key", None)
+        encoder = TwelveLabsTextualEncoder("twelvelabs/marengo3.0")
+        with pytest.raises(ValueError, match="TwelveLabs API key"):
+            encoder.load()
+
+    @pytest.mark.skipif(not os.environ.get("TWELVELABS_API_KEY"), reason="no TwelveLabs API key")
+    def test_marengo_live_text_embedding(self, mocker: MockerFixture) -> None:
+        mocker.patch.object(settings, "twelvelabs_api_key", os.environ["TWELVELABS_API_KEY"])
+
+        encoder = TwelveLabsTextualEncoder("twelvelabs/marengo3.0")
+        embedding = orjson.loads(encoder.predict("a dog running on the beach"))
+
+        assert len(embedding) == 512
+        assert all(isinstance(x, float) for x in embedding[:8])
 
 
 class TestFaceRecognition:

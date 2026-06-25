@@ -181,6 +181,8 @@ Redis (Sentinel) URL example JSON before encoding:
 | `MACHINE_LEARNING_RKNN_THREADS`                             | How many threads of RKNN runtime should be spun up while inferencing.                                                                                        |             `1`              | machine learning |
 | `MACHINE_LEARNING_MODEL_ARENA`                              | Pre-allocates CPU memory to avoid memory fragmentation                                                                                                       |             true             | machine learning |
 | `MACHINE_LEARNING_OPENVINO_PRECISION`                       | If set to FP16, uses half-precision floating-point operations for faster inference with reduced accuracy (one of [`FP16`, `FP32`], applies only to OpenVINO) |            `FP32`            | machine learning |
+| `MACHINE_LEARNING_TWELVELABS_API_KEY`                       | API key for [TwelveLabs](https://twelvelabs.io); required only when a TwelveLabs Marengo model is selected for smart search                                  |                              | machine learning |
+| `MACHINE_LEARNING_TWELVELABS_BASE_URL`                      | Base URL of the TwelveLabs API (override for self-hosted/proxied deployments)                                                                                | `https://api.twelvelabs.io/v1.3` | machine learning |
 
 \*1: It is recommended to begin with this parameter when changing the concurrency levels of the machine learning service and then tune the other ones.
 
